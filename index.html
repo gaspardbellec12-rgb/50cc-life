@@ -1,0 +1,881 @@
+index.html.<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101820">
+<title>50CC LIFE — Valmont</title>
+<style>
+:root{--bg:#101820;--panel:#17232e;--gold:#f3a712;--green:#32a66a;--muted:#a9bac6}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#fff;font-family:system-ui,-apple-system,Arial,sans-serif;touch-action:none}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#101820;z-index:20;text-align:center;padding:25px}
+.loadbox{max-width:340px}.logo{font-size:30px;font-weight:950;letter-spacing:1px}.logo span{color:var(--gold)}.sub{color:var(--muted);font-size:13px;margin-top:8px}
+#top{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+.hud{background:#101820dc;border:1px solid #ffffff25;border-radius:13px;padding:8px 11px;box-shadow:0 4px 18px #0005;font-size:12px;line-height:1.45}
+.hud strong{font-size:14px}.hud .gold{color:#ffd166}
+#brand{font-weight:900;font-size:15px;letter-spacing:.5px}#brand span{color:var(--gold)}
+#rightHud{text-align:right}
+#toast{position:fixed;top:85px;left:50%;transform:translateX(-50%);z-index:8;background:#111c26ed;border:1px solid #ffffff25;border-radius:12px;padding:10px 15px;max-width:90%;font-size:13px;text-align:center;display:none}
+#bottom{position:fixed;left:0;right:0;bottom:0;padding:12px 14px max(14px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+#stick{width:154px;height:154px;position:relative;pointer-events:auto;touch-action:none}
+#stickBase{position:absolute;inset:0;border-radius:50%;background:#0d1722a8;border:2px solid #ffffff35}
+#stickKnob{position:absolute;width:60px;height:60px;left:47px;top:47px;border-radius:50%;background:#f3a712dd;border:2px solid #fff8;box-shadow:0 3px 12px #0007}
+#actions{display:grid;grid-template-columns:repeat(2,68px);gap:8px;pointer-events:auto}
+.action{height:54px;border:1px solid #ffffff40;border-radius:15px;background:#111c26e8;color:white;font-size:11px;font-weight:850;box-shadow:0 4px 12px #0005}
+.action b{display:block;font-size:19px;margin-bottom:1px}.action.main{background:#b96b10}
+#quick{position:fixed;top:76px;right:10px;display:flex;flex-direction:column;gap:7px}
+.quickbtn{border:1px solid #ffffff35;background:#101820dc;color:white;border-radius:11px;padding:8px 10px;font-size:11px;font-weight:800}
+#modal{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:18px;z-index:12}
+#card{width:min(440px,100%);max-height:82vh;overflow:auto;background:linear-gradient(145deg,#1d2c38,#111b24);border:1px solid #ffffff30;border-radius:21px;padding:19px;box-shadow:0 20px 70px #0009}
+#card h2{margin:0 0 7px;font-size:22px}#card p{color:#c3d0d8;font-size:14px;line-height:1.5;margin:8px 0 14px}
+.btnrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}.menubtn{padding:12px;border:0;border-radius:12px;background:#2c9b63;color:white;font-weight:850;font-size:13px}.menubtn.alt{background:#334653}.menubtn.gold{background:#b96b10}
+#close{float:right;border:0;background:#ffffff18;color:white;border-radius:9px;padding:7px 10px;font-weight:800}
+.item{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #ffffff18;padding:11px 0;font-size:13px;gap:10px}
+.item button{border:0;border-radius:9px;background:#b96b10;color:white;padding:8px 10px;font-weight:800}
+#help{position:fixed;bottom:178px;left:12px;background:#101820b8;padding:7px 10px;border-radius:9px;font-size:11px;color:#dce7ed;pointer-events:none}
+@media(min-width:700px){#bottom{max-width:900px;margin:auto}#stick{width:170px;height:170px}#stickKnob{left:55px;top:55px}}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="loading"><div class="loadbox"><div class="logo">50CC <span>LIFE</span></div><div class="sub">VALMONT • Chargement de la ville...</div></div></div>
+<div id="top">
+ <div class="hud"><div id="brand">50CC <span>LIFE</span></div><div>📍 <strong id="zone">Centre-ville</strong></div><div>🏍️ <span id="bikeName">Derbi Senda</span></div></div>
+ <div class="hud" id="rightHud"><strong class="gold" id="cash">250 €</strong><br>⭐ <span id="rep">0</span> réputation<br>⛽ <span id="fuel">78</span>%</div>
+</div>
+<div id="toast"></div>
+<div id="quick"><button class="quickbtn" id="phoneBtn">📱 TÉLÉPHONE</button><button class="quickbtn" id="mapBtn">🗺️ CARTE</button></div>
+<div id="help">Joystick : déplacer • Bouton ACTION : interagir</div>
+<div id="bottom">
+ <div id="stick"><div id="stickBase"></div><div id="stickKnob"></div></div>
+ <div id="actions">
+  <button class="action main" id="interact"><b>◎</b>ACTION</button>
+  <button class="action" id="run"><b>⚡</b>BOOST</button>
+  <button class="action" id="bike"><b>🏍️</b>MOTO</button>
+  <button class="action" id="missions"><b>★</b>MISSIONS</button>
+ </div>
+</div>
+<div id="modal"><div id="card"><button id="close">FERMER ✕</button><h2 id="modalTitle">Valmont</h2><div id="modalBody"></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=> {
+'use strict';
+const $=id=>document.getElementById(id);
+const toast=t=>{const el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.display='none',2400)};
+const state={money:250,rep:0,fuel:78,bike:0,mission:0,owned:[true,false,false,false],parts:0,home:false,garage:false,boost:false};
+const bikes=[{name:'Derbi Senda',color:0xe9a11b,price:0},{name:'Rieju MRT',color:0x2d8dce,price:850},{name:'Beta RR 50',color:0xd64b3c,price:1100},{name:'Sherco 50',color:0x36a56d,price:1350}];
+let scene,camera,renderer,player,bikeGroup,clock,moveX=0,moveY=0,near=null,worldReady=false;
+const buildings=[];
+function updateHud(){$('cash').textContent=state.money+' €';$('rep').textContent=state.rep;$('fuel').textContent=Math.round(state.fuel);$('bikeName').textContent=bikes[state.bike].name}
+function openModal(title,html){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;$('modal').style.display='flex'}
+function closeModal(){$('modal').style.display='none'}
+$('close').onclick=closeModal;$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
+function button(label,fn,cls=''){return `<button class="menubtn ${cls}" data-act="${label}">${label}</button>`}
+function addBox(parent,x,y,z,w,h,d,color){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:.88}));m.position.set(x,y,z);parent.add(m);return m}
+function textSprite(text){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.fillStyle='#10202b';g.fillRect(0,0,512,128);g.strokeStyle='#ffffff';g.lineWidth=7;g.strokeRect(4,4,504,120);g.fillStyle='#fff';g.font='bold 54px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(text,256,64);const tex=new THREE.CanvasTexture(c);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true}));s.scale.set(10,2.5,1);return s}
+function makeBike(){
+ if(bikeGroup)scene.remove(bikeGroup);
+ bikeGroup=new THREE.Group();
+ const color=bikes[state.bike].color,mat=new THREE.MeshStandardMaterial({color,metalness:.25,roughness:.5}),dark=new THREE.MeshStandardMaterial({color:0x15191c,roughness:.8}),silver=new THREE.MeshStandardMaterial({color:0x9ca3af,metalness:.7,roughness:.3});
+ const wheelGeo=new THREE.TorusGeometry(.48,.12,10,20);
+ for(const z of [-.85,.85]){const wheel=new THREE.Mesh(wheelGeo,dark);wheel.rotation.y=Math.PI/2;wheel.position.set(0,.52,z);bikeGroup.add(wheel);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.25,12),silver);hub.rotation.x=Math.PI/2;hub.position.set(0,.52,z);bikeGroup.add(hub)}
+ addBox(bikeGroup,0,1.05,0,.42,.35,1.25,mat);
+ addBox(bikeGroup,0,1.36,-.05,.35,.42,.55,mat);
+ addBox(bikeGroup,0,1.52,.62,.55,.09,.16,dark);
+ addBox(bikeGroup,0,1.68,-.72,.1,.48,.1,silver);
+ addBox(bikeGroup,0,1.42,.82,.4,.22,.28,mat);
+ const lamp=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),new THREE.MeshStandardMaterial({color:0xfff2bf,emissive:0x665522}));lamp.position.set(0,1.45,.98);bikeGroup.add(lamp);
+ const rider=new THREE.Group();const jacket=new THREE.MeshStandardMaterial({color:0x263e58});const skin=new THREE.MeshStandardMaterial({color:0xd6a27a});
+ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.25,.55,4,8),jacket);body.position.y=2.0;body.position.z=-.08;rider.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),new THREE.MeshStandardMaterial({color:0x111820}));head.position.set(0,2.48,.02);rider.add(head);
+ bikeGroup.add(rider);bikeGroup.position.y=0;scene.add(bikeGroup);
+}// ===== EXTENSION 50CC LIFE : VILLE VIVANTE =====
+
+// Sauvegarde de la partie
+function saveGame(){
+  const data = {
+    money: state.money,
+    rep: state.rep,
+    fuel: state.fuel,
+    bike: state.bike,
+    mission: state.mission,
+    owned: state.owned,
+    parts: state.parts,
+    home: state.home,
+    garage: state.garage
+  };
+  localStorage.setItem('50CC_LIFE_SAVE', JSON.stringify(data));
+}
+
+function loadGame(){
+  try{
+    const data = JSON.parse(localStorage.getItem('50CC_LIFE_SAVE'));
+    if(!data) return;
+    state.money = data.money ?? state.money;
+    state.rep = data.rep ?? state.rep;
+    state.fuel = data.fuel ?? state.fuel;
+    state.bike = data.bike ?? state.bike;
+    state.mission = data.mission ?? state.mission;
+    state.owned = data.owned ?? state.owned;
+    state.parts = data.parts ?? state.parts;
+    state.home = data.home ?? state.home;
+    state.garage = data.garage ?? state.garage;
+  }catch(e){
+    console.log('Sauvegarde indisponible');
+  }
+}
+
+// Circulation de Valmont
+const traffic = [];
+
+function createTraffic(){
+  for(let i=0;i<7;i++){
+    const car = new THREE.Group();
+    const color = [0x2878b9,0xc43e35,0xe2e2e2,0x30363d][i%4];
+
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(2,1,4),
+      new THREE.MeshStandardMaterial({color,roughness:.65})
+    );
+    body.position.y=0.85;
+    car.add(body);
+
+    const roof = new THREE.Mesh(
+      new THREE.BoxGeometry(1.7,.65,2),
+      new THREE.MeshStandardMaterial({color:0x9bb7c8})
+    );
+    roof.position.y=1.6;
+    car.add(roof);
+
+    car.position.set(-95+i*28,0,7);
+    car.userData.direction = i%2===0 ? 1 : -1;
+    scene.add(car);
+    traffic.push(car);
+  }
+}
+
+// Habitants de Valmont
+const pedestrians=[];
+
+function createPedestrians(){
+  for(let i=0;i<12;i++){
+    const person=new THREE.Group();
+    const shirt=new THREE.MeshStandardMaterial({
+      color:[0x315a88,0x9b543a,0x39845d,0x777777][i%4]
+    });
+
+    const body=new THREE.Mesh(
+      new THREE.CapsuleGeometry(.22,.65,4,8),
+      shirt
+    );
+    body.position.y=1.05;
+    person.add(body);
+
+    const head=new THREE.Mesh(
+      new THREE.SphereGeometry(.19,10,8),
+      new THREE.MeshStandardMaterial({color:0xd6a27a})
+    );
+    head.position.y=1.65;
+    person.add(head);
+
+    person.position.set(-35+i*6,0,12+(i%3)*3);
+    person.userData.direction=i%2===0?1:-1;
+    scene.add(person);
+    pedestrians.push(person);
+  }
+}
+
+// Éclairage jour et nuit
+let dayTime=0;
+
+function updateDayNight(){
+  dayTime+=0.0007;
+
+  const daylight=(Math.sin(dayTime)+1)/2;
+  const brightness=.35+daylight*1.1;
+
+  scene.background.lerpColors(
+    new THREE.Color(0x101b36),
+    new THREE.Color(0x9bc4d2),
+    daylight
+  );
+
+  scene.fog.color.copy(scene.background);
+  scene.children.forEach(obj=>{
+    if(obj.isDirectionalLight){
+      obj.intensity=brightness*2;
+    }
+  });
+}
+
+// Animation de la circulation
+function updateTraffic(){
+  traffic.forEach(car=>{
+    car.position.x+=car.userData.direction*.09;
+
+    if(car.position.x>115) car.position.x=-115;
+    if(car.position.x< -115) car.position.x=115;
+  });
+
+  pedestrians.forEach(person=>{
+    person.position.x+=person.userData.direction*.012;
+
+    if(person.position.x>48) person.userData.direction=-1;
+    if(person.position.x< -48) person.userData.direction=1;
+  });
+}
+
+// Ajouter une sauvegarde au chargement
+loadGame();
+updateHud();
+
+// Étendre le démarrage du monde
+const originalSetup=setup;
+
+setup=function(){
+  originalSetup();
+
+  if(worldReady){
+    createTraffic();
+    createPedestrians();
+    toast('Valmont est maintenant plus vivante !');
+  }
+};
+
+// Étendre l'animation existante
+const originalAnimate=animate;
+
+animate=function(){
+  originalAnimate();
+
+  if(worldReady){
+    updateTraffic();
+    updateDayNight();
+  }
+};
+
+// Sauvegarde régulière
+setInterval(saveGame,5000);
+
+window.addEventListener('beforeunload',saveGame);
+
+// Démarrer le jeu
+setup();
+})();
+</script>
+
+// =====================================
+// 50CC LIFE V2 - GARAGE PERSONNALISABLE
+// =====================================
+
+const garageColors = [
+  {name:"Orange racing",color:0xe9a11b},
+  {name:"Bleu électrique",color:0x1689e8},
+  {name:"Rouge sport",color:0xe53935},
+  {name:"Vert racing",color:0x24a66a},
+  {name:"Noir brillant",color:0x20242a},
+  {name:"Blanc",color:0xf1f1f1},
+  {name:"Violet",color:0x8739bb},
+  {name:"Jaune",color:0xf2d21b}
+];
+
+let garageStyle = {
+  color: bikes[state.bike].color,
+  stripes: false,
+  wheels: false,
+  decoration: false
+};
+
+// Charger les personnalisations
+try {
+  const savedStyle = JSON.parse(
+    localStorage.getItem("50CC_GARAGE_STYLE")
+  );
+  if(savedStyle) garageStyle = {...garageStyle,...savedStyle};
+} catch(e) {}
+
+function saveGarageStyle(){
+  localStorage.setItem(
+    "50CC_GARAGE_STYLE",
+    JSON.stringify(garageStyle)
+  );
+  if(typeof saveGame === "function") saveGame();
+}
+
+function applyGarageStyle(){
+  if(!bikeGroup) return;
+
+  // Couleur de la moto
+  bikeGroup.traverse(obj=>{
+    if(obj.isMesh && obj.material &&
+       obj.material.color &&
+       obj.material.color.getHex() === bikes[state.bike].color){
+      obj.material.color.setHex(garageStyle.color);
+    }
+  });
+
+  // Bandes décoratives
+  if(garageStyle.stripes){
+    const stripeMat = new THREE.MeshStandardMaterial({
+      color:0xffffff,
+      metalness:.2,
+      roughness:.5
+    });
+
+    const stripe = new THREE.Mesh(
+      new THREE.BoxGeometry(.035,.36,1.05),
+      stripeMat
+    );
+    stripe.position.set(.225,1.07,0);
+    bikeGroup.add(stripe);
+
+    const stripe2 = stripe.clone();
+    stripe2.position.x = -.225;
+    bikeGroup.add(stripe2);
+  }
+
+  // Style de roues
+  if(garageStyle.wheels){
+    bikeGroup.traverse(obj=>{
+      if(obj.isMesh && obj.geometry &&
+         obj.geometry.type === "TorusGeometry"){
+        obj.material = new THREE.MeshStandardMaterial({
+          color:0x777777,
+          metalness:.75,
+          roughness:.25
+        });
+      }
+    });
+  }
+}
+
+// Appliquer les changements après chaque sélection de moto
+const previousMakeBike = makeBike;
+makeBike = function(){
+  previousMakeBike();
+  applyGarageStyle();
+};
+
+// Nouveau menu du garage
+garageMenu = function(){
+  openModal(
+    "GARAGE PERSONNALISATION",
+    `<p>Personnalise l'apparence de ta moto et améliore ton espace.</p>
+    <h3>🎨 Couleurs</h3>
+    ${garageColors.map((c,i)=>`
+      <div class="item">
+        <span>${c.name}</span>
+        <button data-garage-color="${i}">Choisir</button>
+      </div>
+    `).join("")}
+    <h3>🏁 Décorations</h3>
+    <div class="item">
+      <span>Bandes racing</span>
+      <button data-garage-option="stripes">
+        ${garageStyle.stripes ? "Désactiver" : "Activer"}
+      </button>
+    </div>
+    <div class="item">
+      <span>Roues personnalisées</span>
+      <button data-garage-option="wheels">
+        ${garageStyle.wheels ? "Désactiver" : "Activer"}
+      </button>
+    </div>
+    <div class="item">
+      <span>Décoration du garage</span>
+      <button data-garage-option="decoration">
+        ${garageStyle.decoration ? "Retirer" : "Ajouter"}
+      </button>
+    </div>
+    <p>Les changements sont sauvegardés automatiquement.</p>`
+  );
+};
+
+// Gérer les choix du garage
+document.addEventListener("click", e=>{
+  const colorButton = e.target.closest("[data-garage-color]");
+
+  if(colorButton){
+    const index = Number(colorButton.dataset.garageColor);
+    garageStyle.color = garageColors[index].color;
+    makeBike();
+    saveGarageStyle();
+    toast("Nouvelle peinture appliquée !");
+    garageMenu();
+    return;
+  }
+
+  const optionButton = e.target.closest("[data-garage-option]");
+
+  if(optionButton){
+    const option = optionButton.dataset.garageOption;
+
+    if(option === "stripes"){
+      garageStyle.stripes = !garageStyle.stripes;
+    }
+
+    if(option === "wheels"){
+      garageStyle.wheels = !garageStyle.wheels;
+    }
+
+    if(option === "decoration"){
+      garageStyle.decoration = !garageStyle.decoration;
+    }
+
+    makeBike();
+    saveGarageStyle();
+    toast("Garage personnalisé !");
+    garageMenu();
+  }
+});
+
+// Appliquer la personnalisation initiale
+applyGarageStyle();
+
+console.log("50CC LIFE V2 : garage chargé !");
+
+// ====================================
+// 50CC LIFE V3 - METEO DYNAMIQUE
+// ====================================
+
+const valmontWeather = {
+  mode: "sun",
+  rain: null,
+  drops: 450
+};
+
+function createRain(){
+  if(!scene || valmontWeather.rain) return;
+
+  const positions = [];
+
+  for(let i=0;i<valmontWeather.drops;i++){
+    positions.push(
+      (Math.random()-.5)*100,
+      Math.random()*35,
+      (Math.random()-.5)*100
+    );
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(positions,3)
+  );
+
+  const material = new THREE.PointsMaterial({
+    color:0xb8d9ef,
+    size:.12,
+    transparent:true,
+    opacity:.8
+  });
+
+  valmontWeather.rain = new THREE.Points(geometry,material);
+  scene.add(valmontWeather.rain);
+}
+
+function removeRain(){
+  if(!valmontWeather.rain) return;
+
+  scene.remove(valmontWeather.rain);
+  valmontWeather.rain.geometry.dispose();
+  valmontWeather.rain.material.dispose();
+  valmontWeather.rain = null;
+}
+
+function setValmontWeather(mode){
+  valmontWeather.mode = mode;
+
+  if(mode === "rain"){
+    createRain();
+    toast("🌧️ La pluie arrive sur Valmont !");
+  }
+
+  if(mode !== "rain"){
+    removeRain();
+  }
+
+  if(mode === "fog"){
+    toast("🌫️ Le brouillard arrive sur Valmont !");
+  }
+
+  if(mode === "sun"){
+    toast("☀️ Le soleil revient sur Valmont !");
+  }
+
+  localStorage.setItem("50CC_WEATHER",mode);
+}
+
+function updateRain(){
+  if(!valmontWeather.rain || !bikeGroup) return;
+
+  const rain = valmontWeather.rain;
+  rain.position.x = bikeGroup.position.x;
+  rain.position.z = bikeGroup.position.z;
+
+  const positions = rain.geometry.attributes.position;
+
+  for(let i=0;i<positions.count;i++){
+    let y = positions.getY(i) - .65;
+
+    if(y < .2){
+      y = 30 + Math.random()*5;
+      positions.setX(i,(Math.random()-.5)*100);
+      positions.setZ(i,(Math.random()-.5)*100);
+    }
+
+    positions.setY(i,y);
+  }
+
+  positions.needsUpdate = true;
+}
+
+function updateValmontAtmosphere(){
+  if(!scene || !scene.fog) return;
+
+  if(valmontWeather.mode === "fog"){
+    scene.fog.near = 12;
+    scene.fog.far = 75;
+  }else{
+    scene.fog.near = 65;
+    scene.fog.far = 190;
+  }
+
+  if(valmontWeather.mode === "rain"){
+    scene.fog.near = 25;
+    scene.fog.far = 110;
+  }
+}
+
+// Bouton météo dans l'interface
+const weatherButton = document.createElement("button");
+weatherButton.className = "quickbtn";
+weatherButton.textContent = "🌦️ MÉTÉO";
+$("quick").appendChild(weatherButton);
+
+weatherButton.onclick = function(){
+  openModal(
+    "MÉTÉO DE VALMONT",
+    `<p>Choisis les conditions météo de ta ville.</p>
+    <div class="item">
+      <span>☀️ Soleil</span>
+      <button data-weather="sun">Choisir</button>
+    </div>
+    <div class="item">
+      <span>🌧️ Pluie</span>
+      <button data-weather="rain">Choisir</button>
+    </div>
+    <div class="item">
+      <span>🌫️ Brouillard</span>
+      <button data-weather="fog">Choisir</button>
+    </div>`
+  );
+};
+
+// Gestion du choix météo
+document.addEventListener("click",function(e){
+  const button = e.target.closest("[data-weather]");
+  if(!button) return;
+
+  setValmontWeather(button.dataset.weather);
+  closeModal();
+});
+
+// Ajouter la météo à l'animation existante
+const previousWeatherAnimation = animate;
+
+animate = function(){
+  previousWeatherAnimation();
+
+  if(worldReady){
+    updateRain();
+    updateValmontAtmosphere();
+  }
+};
+
+// Restaurer la météo choisie
+try{
+  const savedWeather = localStorage.getItem("50CC_WEATHER");
+  if(savedWeather && ["sun","rain","fog"].includes(savedWeather)){
+    setValmontWeather(savedWeather);
+  }
+}catch(e){}
+
+console.log("50CC LIFE V3 : météo chargée !");
+
+// ==========================================
+// 50CC LIFE V4 - CATALOGUE DE PIECES
+// ==========================================
+
+const partsCatalog = [
+  // ECHAPPEMENTS
+  ["Pot Street", "Échappement", 120, 1, 0],
+  ["Pot Racing", "Échappement", 220, 2, 0],
+  ["Pot Carbon", "Échappement", 290, 3, 0],
+  ["Silencieux Noir", "Échappement", 95, 1, 0],
+  ["Silencieux Titane", "Échappement", 180, 2, 0],
+  ["Silencieux Carbone", "Échappement", 240, 3, 0],
+  ["Collecteur Design", "Échappement", 110, 1, 0],
+  ["Ligne Premium", "Échappement", 320, 3, 0],
+
+  // TRANSMISSION VIRTUELLE
+  ["Transmission Standard", "Transmission", 90, 1, 0],
+  ["Transmission Sport", "Transmission", 170, 2, 0],
+  ["Transmission Premium", "Transmission", 260, 3, 0],
+  ["Boîte Simulation A", "Boîte de vitesses", 180, 1, 0],
+  ["Boîte Simulation B", "Boîte de vitesses", 260, 2, 0],
+  ["Boîte Simulation C", "Boîte de vitesses", 340, 3, 0],
+  ["Embrayage Design", "Transmission", 100, 1, 0],
+  ["Embrayage Premium", "Transmission", 190, 2, 0],
+
+  // MOTEUR SIMULE
+  ["Moteur Standard", "Moteur", 250, 1, 0],
+  ["Moteur Sport Virtuel", "Moteur", 450, 2, 0],
+  ["Moteur Premium Virtuel", "Moteur", 650, 3, 0],
+  ["Cylindre Décoratif A", "Moteur", 110, 1, 0],
+  ["Cylindre Décoratif B", "Moteur", 180, 2, 0],
+  ["Carter Noir", "Moteur", 90, 1, 0],
+  ["Carter Aluminium", "Moteur", 160, 2, 0],
+  ["Cache moteur carbone", "Moteur", 130, 2, 0],
+
+  // FREINAGE
+  ["Disque Standard", "Freinage", 80, 1, 0],
+  ["Disque Sport", "Freinage", 150, 2, 0],
+  ["Disque Design", "Freinage", 190, 3, 0],
+  ["Étrier Rouge", "Freinage", 120, 2, 0],
+  ["Étrier Noir", "Freinage", 120, 2, 0],
+  ["Plaquettes Premium", "Freinage", 70, 2, 0],
+  ["Kit Frein Visuel", "Freinage", 210, 3, 0],
+
+  // SUSPENSIONS
+  ["Fourche Standard", "Suspension", 160, 1, 0],
+  ["Fourche Sport", "Suspension", 280, 2, 0],
+  ["Fourche Premium", "Suspension", 390, 3, 0],
+  ["Amortisseur Noir", "Suspension", 120, 1, 0],
+  ["Amortisseur Rouge", "Suspension", 180, 2, 0],
+  ["Amortisseur Premium", "Suspension", 260, 3, 0],
+
+  // ROUES ET PNEUS
+  ["Jantes Noires", "Roues", 180, 2, 0],
+  ["Jantes Argent", "Roues", 180, 2, 0],
+  ["Jantes Racing", "Roues", 260, 3, 0],
+  ["Pneus Route", "Pneus", 100, 1, 0],
+  ["Pneus Sport", "Pneus", 160, 2, 0],
+  ["Pneus Premium", "Pneus", 230, 3, 0],
+
+  // ESTHETIQUE
+  ["Kit Plastiques Rouge", "Carénage", 140, 0, 0],
+  ["Kit Plastiques Bleu", "Carénage", 140, 0, 0],
+  ["Kit Plastiques Noir", "Carénage", 140, 0, 0],
+  ["Kit Déco Racing", "Décoration", 90, 0, 0],
+  ["Kit Déco Personnalisé", "Décoration", 150, 0, 0],
+  ["Guidon Sport", "Accessoire", 100, 0, 0],
+  ["Rétroviseurs Design", "Accessoire", 60, 0, 0],
+  ["Selle Racing", "Accessoire", 130, 0, 0],
+  ["Protège-mains", "Accessoire", 80, 0, 0],
+  ["Compteur Digital", "Accessoire", 170, 0, 0]
+].map((p,i)=>({
+  id:i,
+  name:p[0],
+  category:p[1],
+  price:p[2],
+  level:p[3],
+  owned:false,
+  installed:false
+}));
+
+// INVENTAIRE ET PIECES INSTALLEES
+let playerParts = [];
+
+try {
+  playerParts = JSON.parse(
+    localStorage.getItem("50CC_PLAYER_PARTS")
+  ) || [];
+} catch(e) {
+  playerParts = [];
+}
+
+function savePlayerParts(){
+  localStorage.setItem(
+    "50CC_PLAYER_PARTS",
+    JSON.stringify(playerParts)
+  );
+}
+
+function isPartOwned(id){
+  return playerParts.some(p=>p.id===id);
+}
+
+function getPartStats(){
+  const installed = playerParts.filter(p=>p.installed);
+  const levels = installed.reduce((sum,p)=>sum+p.level,0);
+
+  return {
+    power: 100 + levels*3,
+    acceleration: 100 + levels*2,
+    braking: 100 + installed.filter(p=>p.category==="Freinage").length*5,
+    stability: 100 + installed.filter(p=>
+      p.category==="Suspension" || p.category==="Pneus"
+    ).length*4
+  };
+}
+
+// CATALOGUE
+let selectedPartCategory = "Toutes";
+
+function partsMenu(){
+  const categories = ["Toutes",...new Set(partsCatalog.map(p=>p.category))];
+
+  const visible = partsCatalog.filter(p=>
+    selectedPartCategory==="Toutes" ||
+    p.category===selectedPartCategory
+  );
+
+  openModal(
+    "MAGASIN DE PIÈCES",
+    `<p>${partsCatalog.length} pièces disponibles dans le catalogue.</p>
+    <p>Argent disponible : <strong>${state.money} €</strong></p>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+      ${categories.map(c=>`
+        <button class="menubtn alt" data-category="${c}">
+          ${c}
+        </button>
+      `).join("")}
+    </div>
+    ${visible.map(p=>`
+      <div class="item">
+        <span>
+          <strong>${p.name}</strong><br>
+          <small>${p.category}</small>
+          <br><small>${isPartOwned(p.id)?"Possédée":"Disponible"}</small>
+        </span>
+        <button data-part="${p.id}">
+          ${isPartOwned(p.id)?"Installer":p.price+" €"}
+        </button>
+      </div>
+    `).join("")}`
+  );
+}
+
+// INVENTAIRE
+function inventoryMenu(){
+  const owned = playerParts;
+
+  openModal(
+    "MON INVENTAIRE",
+    `<p>${owned.length} pièces dans ton inventaire.</p>
+    ${owned.length ? owned.map(p=>`
+      <div class="item">
+        <span>
+          <strong>${p.name}</strong><br>
+          <small>${p.category}</small>
+        </span>
+        <button data-install="${p.id}">
+          ${p.installed?"Désinstaller":"Installer"}
+        </button>
+      </div>
+    `).join("") : "<p>Ton inventaire est vide. Visite le magasin !</p>"}`
+  );
+}
+
+// INSTALLATION ET ACHAT
+document.addEventListener("click",e=>{
+  const categoryButton=e.target.closest("[data-category]");
+
+  if(categoryButton){
+    selectedPartCategory=categoryButton.dataset.category;
+    partsMenu();
+    return;
+  }
+
+  const partButton=e.target.closest("[data-part]");
+
+  if(partButton){
+    const id=Number(partButton.dataset.part);
+    const part=partsCatalog.find(p=>p.id===id);
+
+    if(!part) return;
+
+    if(!isPartOwned(id)){
+      if(state.money<part.price){
+        toast("Pas assez d'argent !");
+        return;
+      }
+
+      state.money-=part.price;
+
+      playerParts.push({
+        id:part.id,
+        name:part.name,
+        category:part.category,
+        level:part.level,
+        installed:false
+      });
+
+      savePlayerParts();
+      updateHud();
+      toast(part.name+" acheté !");
+    }
+
+    else {
+      const owned=playerParts.find(p=>p.id===id);
+      owned.installed=!owned.installed;
+      savePlayerParts();
+      toast(owned.installed?"Pièce installée !":"Pièce retirée !");
+    }
+
+    partsMenu();
+    return;
+  }
+
+  const installButton=e.target.closest("[data-install]");
+
+  if(installButton){
+    const id=Number(installButton.dataset.install);
+    const part=playerParts.find(p=>p.id===id);
+
+    if(!part) return;
+
+    part.installed=!part.installed;
+    savePlayerParts();
+    inventoryMenu();
+    return;
+  }
+});
+
+// STATISTIQUES DE LA MOTO
+function performanceMenu(){
+  const stats=getPartStats();
+
+  openModal(
+    "PERFORMANCES VIRTUELLES",
+    `<p>Statistiques simulées de ta moto.</p>
+    <div class="item"><span>Puissance de jeu</span><strong>${stats.power}/200</strong></div>
+    <div class="item"><span>Accélération de jeu</span><strong>${stats.acceleration}/200</strong></div>
+    <div class="item"><span>Freinage de jeu</span><strong>${stats.braking}/200</strong></div>
+    <div class="item"><span>Stabilité de jeu</span><strong>${stats.stability}/200</strong></div>
+    <p>Pièces installées : ${playerParts.filter(p=>p.installed).length}</p>`
+  );
+}
+
+// ACCES AU MAGASIN ET A L'INVENTAIRE
+const partsButton=document.createElement("button");
+partsButton.className="quickbtn";
+partsButton.textContent="🧰 PIÈCES";
+partsButton.onclick=partsMenu;
+$("quick").appendChild(partsButton);
+
+const inventoryButton=document.createElement("button");
+inventoryButton.className="quickbtn";
+inventoryButton.textContent="🎒 INVENTAIRE";
+inventoryButton.onclick=inventoryMenu;
+$("quick").appendChild(inventoryButton);
+
+const statsButton=document.createElement("button");
+statsButton.className="quickbtn";
+statsButton.textContent="📊 PERFORMANCES";
+statsButton.onclick=performanceMenu;
+$("quick").appendChild(statsButton);
+
+console.log("50CC LIFE V4 : catalogue de pièces chargé !");
